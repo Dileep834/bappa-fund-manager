@@ -116,22 +116,22 @@ export const Receipt: React.FC = () => {
         .font-signature { font-family: 'Dancing Script', cursive; }
       `}</style>
 
-      <div className="max-w-4xl mx-auto mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 no-print">
+      <div className="max-w-4xl mx-auto mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-6 no-print">
         <Link to="/collection" className="flex items-center gap-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-medium transition-colors whitespace-nowrap shrink-0">
           <ArrowLeft className="w-4 h-4" /> {t('Back')}
         </Link>
-        <div className="flex flex-wrap justify-start sm:justify-end gap-3 w-full sm:w-auto">
-          <button onClick={handleWhatsApp} className="flex items-center gap-2 bg-[#25D366] text-white px-5 py-2.5 rounded-xl hover:bg-[#128C7E] transition-colors shadow-sm font-semibold">
-            <MessageCircle className="w-4 h-4" /> WhatsApp
+        <div className="grid grid-cols-2 gap-3 w-full sm:flex sm:flex-wrap sm:w-auto sm:justify-end">
+          <button onClick={handleWhatsApp} className="flex justify-center items-center gap-2 bg-[#25D366] text-white px-5 py-2.5 rounded-xl hover:bg-[#128C7E] transition-colors shadow-sm font-semibold col-span-1">
+            <MessageCircle className="w-4 h-4 shrink-0" /> <span className="truncate">WhatsApp</span>
           </button>
-          <button onClick={() => setIsSmsModalOpen(true)} className="flex items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl hover:bg-blue-700 transition-colors shadow-sm font-semibold">
-            <Smartphone className="w-4 h-4" /> SMS
+          <button onClick={() => setIsSmsModalOpen(true)} className="flex justify-center items-center gap-2 bg-blue-600 text-white px-5 py-2.5 rounded-xl hover:bg-blue-700 transition-colors shadow-sm font-semibold col-span-1">
+            <Smartphone className="w-4 h-4 shrink-0" /> <span className="truncate">SMS</span>
           </button>
-          <button onClick={handleEmail} className="flex items-center gap-2 bg-white text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors shadow-sm font-semibold hidden sm:flex">
+          <button onClick={handleEmail} className="flex justify-center items-center gap-2 bg-white text-slate-700 border border-slate-200 px-5 py-2.5 rounded-xl hover:bg-slate-50 transition-colors shadow-sm font-semibold hidden sm:flex">
             <Mail className="w-4 h-4" /> {t('Email')}
           </button>
-          <button onClick={handlePrint} className="flex items-center gap-2 bg-slate-900 text-white px-6 py-2.5 rounded-xl hover:bg-slate-800 transition-colors shadow-sm font-semibold">
-            <Printer className="w-4 h-4" /> {t('PrintSavePDF')}
+          <button onClick={handlePrint} className="flex justify-center items-center gap-2 bg-slate-900 text-white px-6 py-2.5 rounded-xl hover:bg-slate-800 transition-colors shadow-sm font-semibold col-span-2 sm:col-auto">
+            <Printer className="w-4 h-4 shrink-0" /> <span className="truncate">{t('PrintSavePDF')}</span>
           </button>
         </div>
       </div>
