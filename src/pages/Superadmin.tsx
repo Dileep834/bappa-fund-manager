@@ -7,7 +7,7 @@ import { useCompanies, useUsers } from '../hooks/useFirebase';
 export const Superadmin: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser, loading: authLoading, logout } = useAuth();
-  const { companies, loading: compLoading, add: addCompany } = useCompanies();
+  const { companies, loading: compLoading, add: addCompany, remove: removeCompany } = useCompanies();
   const { users, loading: usersLoading, updateStatus } = useUsers();
   const loading = authLoading || compLoading || usersLoading;
   
@@ -35,12 +35,26 @@ export const Superadmin: React.FC = () => {
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await addCompany(formData.companyName);
+      await addCompany(formData.companyName, formData.adminUsername, formData.adminPassword);
       setFormData({ companyName: '', adminUsername: '', adminPassword: '' });
       setShowForm(false);
+      if (formData.adminUsername) {
+        alert('Company and Admin user created successfully!');
+      }
     } catch (e) {
       console.error(e);
       alert('Failed to create company');
+    }
+  };
+
+  const handleDeleteCompany = async (id: string, name: string) => {
+    if (window.confirm(`Are you sure you want to completely delete "${name}"? This action cannot be undone.`)) {
+      try {
+        await removeCompany(id);
+      } catch (e) {
+        console.error(e);
+        alert('Failed to delete company');
+      }
     }
   };
 
@@ -99,16 +113,36 @@ export const Superadmin: React.FC = () => {
                   <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Company/Mandal Name *</label>
                   <input 
                     required type="text" 
-                    className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
+                    className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-purple-500"
                     value={formData.companyName}
                     onChange={e => setFormData({...formData, companyName: e.target.value})}
                   />
-                  <p className="text-xs text-slate-500 mt-2">Note: Instruct the Admin to sign up on the registration page and select this Mandal. You can then approve them below.</p>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Admin Email (Optional)</label>
+                  <input 
+                    type="email" 
+                    className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-purple-500"
+                    value={formData.adminUsername}
+                    onChange={e => setFormData({...formData, adminUsername: e.target.value})}
+                    placeholder="admin@mandal.com"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Admin Password</label>
+                  <input 
+                    type="text" 
+                    className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none focus:ring-2 focus:ring-purple-500"
+                    value={formData.adminPassword}
+                    onChange={e => setFormData({...formData, adminPassword: e.target.value})}
+                    placeholder="Must be at least 6 chars"
+                    required={!!formData.adminUsername}
+                  />
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-4">
                 <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 rounded-lg">Cancel</button>
-                <button type="submit" className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Create</button>
+                <button type="submit" className="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">Create Company</button>
               </div>
             </form>
           )}
@@ -124,7 +158,15 @@ export const Superadmin: React.FC = () => {
                       <Building2 className="w-6 h-6" />
                     </div>
                     <div className="flex-1">
-                      <h4 className="font-bold text-slate-800 dark:text-slate-100 text-lg">{company.name}</h4>
+                      <div className="flex items-center justify-between">
+                        <h4 className="font-bold text-slate-800 dark:text-slate-100 text-lg">{company.name}</h4>
+                        <button
+                          onClick={() => handleDeleteCompany(company.id, company.name)}
+                          className="text-xs font-bold text-rose-600 hover:text-white bg-rose-50 hover:bg-rose-500 px-3 py-1 rounded-full transition-colors border border-rose-200 hover:border-rose-600"
+                        >
+                          Delete Company
+                        </button>
+                      </div>
                       <p className="text-sm text-slate-500 dark:text-slate-400 mb-3">
                         ID: <code>{company.id}</code> • Joined: {new Date(company.createdAt).toLocaleDateString()}
                       </p>

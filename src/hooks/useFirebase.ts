@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react';
-import { db } from '../lib/firebase';
-import { collection, query, onSnapshot, addDoc, updateDoc, doc, orderBy, where } from 'firebase/firestore';
+import { db, firebaseConfig } from '../lib/firebase';
+import { collection, query, onSnapshot, addDoc, updateDoc, doc, orderBy, where, deleteDoc, setDoc } from 'firebase/firestore';
+import { initializeApp, getApps } from 'firebase/app';
+import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
 import type { Collection, Expense, Company, User } from '../types';
 
 export function useCollections(companyId?: string) {
@@ -74,11 +76,51 @@ export function useCompanies() {
     await updateDoc(doc(db, 'companies', id), data);
   };
 
-  const add = async (name: string) => {
-    await addDoc(collection(db, 'companies'), { name, createdAt: new Date().toISOString() });
+  const remove = async (id: string) => {
+    await deleteDoc(doc(db, 'companies', id));
   };
 
-  return { companies, loading, update, add };
+  const add = async (name: string, adminUsername?: string, adminPassword?: string) => {
+    const compRef = await addDoc(collection(db, 'companies'), { 
+      name, 
+      createdAt: new Date().toISOString(),
+      categories: ['Decoration', 'Prasad', 'Events', 'Logistics', 'Other'],
+      receiptTypes: ['Donation', 'Aarti', 'Prasad', 'Other']
+    });
+
+    // Create the Admin user for this company if credentials provided
+    if (adminUsername && adminPassword) {
+      // Use secondary app to prevent logging out Superadmin
+      const apps = getApps();
+      let secondaryApp = apps.find(a => a.name === 'SecondaryApp');
+      if (!secondaryApp) {
+        secondaryApp = initializeApp(firebaseConfig, 'SecondaryApp');
+      }
+      const secondaryAuth = getAuth(secondaryApp);
+      
+      const userCredential = await createUserWithEmailAndPassword(secondaryAuth, adminUsername, adminPassword);
+      const user = userCredential.user;
+      
+      const fullUserData: User = {
+        id: user.uid,
+        username: adminUsername,
+        passwordHash: '',
+        role: 'Admin',
+        companyId: compRef.id,
+        mobileNo: '',
+        status: 'Active',
+        createdAt: new Date().toISOString()
+      };
+      
+      // Save admin user into Firestore
+      await setDoc(doc(db, 'users', user.uid), fullUserData);
+      
+      // Clean up secondary auth state
+      await secondaryAuth.signOut();
+    }
+  };
+
+  return { companies, loading, update, add, remove };
 }
 
 export function useSettings(companyId?: string) {
