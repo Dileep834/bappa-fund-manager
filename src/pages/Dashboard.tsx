@@ -106,10 +106,6 @@ export const Dashboard: React.FC = () => {
         />
       </div>
 
-      {localStorage.getItem('ganpati_companies') && (
-        <MigrateData />
-      )}
-
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Line Chart */}
         <div className="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-6">
