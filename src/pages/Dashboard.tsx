@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { useCollections, useExpenses } from '../hooks/useFirebase';
 import { useAuth } from '../context/AuthContext';
-import { MigrateData } from '../components/MigrateData';
 
 export const Dashboard: React.FC = () => {
   const { t } = useTranslation();
