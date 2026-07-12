@@ -258,6 +258,7 @@ export const Login: React.FC = () => {
                   </div>
                 </div>
 
+                <div className="pt-2">
                   <button
                     type="submit"
                     disabled={loading}

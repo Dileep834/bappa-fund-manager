@@ -96,6 +96,8 @@ export const CollectionForm: React.FC = () => {
     }
   };
 
+  const [, setSubmitting] = useState(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.firstName || !formData.lastName || !formData.amount) return;
