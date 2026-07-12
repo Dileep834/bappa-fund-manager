@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, HandCoins, Wallet, Users, Settings, LogOut, Image as ImageIcon, Globe } from 'lucide-react';
-import { store } from '../lib/store';
 import type { CompanyPermissions } from '../types';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../lib/useTheme';
@@ -21,19 +20,15 @@ export const Layout: React.FC = () => {
 
   const company = companies.find(c => c.id === user?.companyId) || null;
 
-  useEffect(() => {
-    setPermissions(store.getPermissions());
-  }, []);
-
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
   const navItems = [
-    { name: t('Dashboard'), path: '/', icon: <LayoutDashboard className="w-5 h-5 md:w-5 md:h-5" />, roles: ['Admin', ...(permissions?.viewDashboard || [])] },
+    { name: t('Dashboard'), path: '/', icon: <LayoutDashboard className="w-5 h-5 md:w-5 md:h-5" />, roles: ['Admin', 'Treasurer'] },
     { name: t('Collect'), path: '/collection', icon: <HandCoins className="w-5 h-5 md:w-5 md:h-5" />, roles: ['Admin', 'Treasurer', 'Volunteer'] },
-    { name: t('Expenses'), path: '/expenses', icon: <Wallet className="w-5 h-5 md:w-5 md:h-5" />, roles: ['Admin', ...(permissions?.viewExpenses || [])] },
+    { name: t('Expenses'), path: '/expenses', icon: <Wallet className="w-5 h-5 md:w-5 md:h-5" />, roles: ['Admin', 'Treasurer'] },
     { name: t('Users'), path: '/users', icon: <Users className="w-5 h-5 md:w-5 md:h-5" />, roles: ['Admin'] },
     { name: t('CMS'), path: '/cms', icon: <Settings className="w-5 h-5 md:w-5 md:h-5" />, roles: ['Admin'] },
     { name: t('Gallery'), path: '/gallery-manager', icon: <ImageIcon className="w-5 h-5 md:w-5 md:h-5" />, roles: ['Admin'] },
