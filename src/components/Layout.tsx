@@ -1,12 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, HandCoins, Wallet, Users, Settings, LogOut, Image as ImageIcon, Globe } from 'lucide-react';
-import type { CompanyPermissions } from '../types';
+import { LayoutDashboard, HandCoins, Wallet, Users, Settings, LogOut, Image as ImageIcon, Globe, Moon, Sun, Palette } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../lib/useTheme';
-import { Moon, Sun, Palette } from 'lucide-react';
 import { Logo } from './Logo';
-import { useAuth } from '../context/AuthContext';
 import { useCompanies } from '../hooks/useFirebase';
 
 export const Layout: React.FC = () => {
@@ -14,7 +12,6 @@ export const Layout: React.FC = () => {
   const navigate = useNavigate();
   const { currentUser: user, logout } = useAuth();
   const { companies } = useCompanies();
-  const [permissions, setPermissions] = useState<CompanyPermissions | null>(null);
   const { t, i18n } = useTranslation();
   const { mode, toggleMode, color, setColor } = useTheme();
 
