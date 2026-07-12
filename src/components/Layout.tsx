@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, HandCoins, Wallet, Users, Settings, LogOut, Image as ImageIcon, Globe, Moon, Sun, Palette } from 'lucide-react';
+import { LayoutDashboard, HandCoins, Wallet, Users, Settings, LogOut, Image as ImageIcon, Globe, Moon, Sun, Palette, Menu, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../lib/useTheme';
@@ -8,6 +8,7 @@ import { Logo } from './Logo';
 import { useCompanies } from '../hooks/useFirebase';
 
 export const Layout: React.FC = () => {
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
   const { currentUser: user, logout } = useAuth();
@@ -78,31 +79,89 @@ export const Layout: React.FC = () => {
   return (
     <div className="h-screen bg-slate-50 dark:bg-slate-800 flex flex-col md:flex-row font-sans overflow-hidden">
       {/* Mobile Header */}
-      <header className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 p-4 flex flex-shrink-0 items-center justify-between z-20">
-        <div className="flex items-center gap-3">
+      <header className="md:hidden bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 p-4 flex flex-shrink-0 items-center justify-between z-30 relative">
+        <div className="flex items-center gap-3 overflow-hidden">
           {company ? (
             <>
               {company.logoUrl ? (
-                <img src={company.logoUrl} alt="Logo" className="h-8 w-8 object-contain rounded-full border border-orange-200" />
+                <img src={company.logoUrl} alt="Logo" className="h-8 w-8 object-contain rounded-full border border-orange-200 flex-shrink-0" />
               ) : (
                 <div className="bg-gradient-to-br from-orange-400 to-orange-600 h-8 w-8 rounded-full flex items-center justify-center text-white shadow-sm flex-shrink-0">
                   <span className="font-bold text-lg leading-none mt-0.5">ॐ</span>
                 </div>
               )}
-              <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100 line-clamp-1 leading-tight">{company.name}</h1>
+              <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100 truncate leading-tight">{company.name}</h1>
             </>
           ) : (
             <Logo size="sm" className="scale-90 origin-left" />
           )}
         </div>
-        <div className="flex items-center gap-2">
-          <ThemeSwitcher />
-          <LanguageSwitcher />
-          <button onClick={handleLogout} className="p-2 text-slate-500 dark:text-slate-400 hover:text-rose-600 bg-slate-50 dark:bg-slate-800 rounded-lg">
-            <LogOut className="w-5 h-5" />
+        <button 
+          onClick={() => setIsSidebarOpen(!isSidebarOpen)} 
+          className="p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-lg flex-shrink-0 ml-2"
+        >
+          {isSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+        </button>
+      </header>
+
+      {/* Mobile Sidebar Overlay */}
+      {isSidebarOpen && (
+        <div 
+          className="md:hidden fixed inset-0 bg-black/50 z-40 backdrop-blur-sm"
+          onClick={() => setIsSidebarOpen(false)}
+        />
+      )}
+
+      {/* Mobile Sidebar */}
+      <aside className={`
+        md:hidden fixed inset-y-0 right-0 w-72 bg-white dark:bg-slate-900 shadow-2xl z-50 transform transition-transform duration-300 ease-in-out flex flex-col
+        ${isSidebarOpen ? 'translate-x-0' : 'translate-x-full'}
+      `}>
+        <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800">
+          <div>
+            <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{user?.username}</p>
+            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{user?.role}</p>
+          </div>
+          <button onClick={() => setIsSidebarOpen(false)} className="p-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+            <X className="w-5 h-5" />
           </button>
         </div>
-      </header>
+        
+        <nav className="flex-1 overflow-y-auto px-4 py-4 flex flex-col gap-2">
+          {filteredNav.map((item) => {
+            const isActive = location.pathname === item.path;
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                onClick={() => setIsSidebarOpen(false)}
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl transition-colors ${
+                  isActive 
+                    ? 'bg-primary-50 text-primary-600 font-semibold' 
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:bg-slate-800 font-medium'
+                }`}
+              >
+                {item.icon}
+                {item.name}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="p-4 border-t border-slate-200 dark:border-slate-700 flex flex-col gap-4">
+          <div className="flex flex-col gap-3">
+            <ThemeSwitcher />
+            <LanguageSwitcher />
+          </div>
+          <button 
+            onClick={handleLogout}
+            className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-rose-600 hover:border-rose-200 rounded-lg transition-colors text-sm font-semibold"
+          >
+            <LogOut className="w-4 h-4" />
+            {t('LogOut')}
+          </button>
+        </div>
+      </aside>
 
       {/* Desktop Sidebar */}
       <aside className="no-print hidden md:flex w-64 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-700 flex-col flex-shrink-0 h-full overflow-y-auto">
@@ -157,29 +216,6 @@ export const Layout: React.FC = () => {
           </div>
         </div>
       </aside>
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="no-print md:hidden flex-shrink-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex justify-around items-center z-20 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)] overflow-x-auto">
-        {filteredNav.map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`flex flex-col items-center gap-1 p-2 flex-1 min-w-[60px] transition-colors ${
-                isActive 
-                  ? 'text-primary-600' 
-                  : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:text-slate-100'
-              }`}
-            >
-              <div className={`${isActive ? 'bg-primary-100 p-1.5 rounded-full' : 'p-1.5'}`}>
-                {item.icon}
-              </div>
-              <span className="text-[10px] font-medium whitespace-nowrap">{item.name}</span>
-            </Link>
-          );
-        })}
-      </nav>
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col w-full max-w-full h-full overflow-hidden">
