@@ -1,6 +1,5 @@
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { store } from '../lib/store';
 import type { Role } from '../types';
 
 import { useAuth } from '../context/AuthContext';
@@ -61,8 +60,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, mo
     if (module === 'viewDashboard' || module === 'viewExpenses') {
       if (user.role === 'Admin') return <>{children ? children : <Outlet />}</>;
       
-      const permissions = store.getPermissions();
-      if (!permissions[module].includes(user.role)) {
+      const allowedRoles = ['Admin', 'Treasurer'];
+      if (!allowedRoles.includes(user.role)) {
         return <Navigate to="/collection" replace />;
       }
     }
