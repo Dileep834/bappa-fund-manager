@@ -8,9 +8,9 @@ Welcome to the **Bappa Fund Manager**, a comprehensive, cloud-native web applica
 This application is 100% powered by **Firebase Cloud Firestore** and **Firebase Authentication**, ensuring your data is securely synced across all devices in real-time. It is deployed and hosted on **Vercel**.
 
 ### Default Superadmin Login
-Upon first launch, you can access the global management dashboard using the default Superadmin account:
-- **Email**: `superadmin@bappafund.com`
-- **Password**: `superadmin123`
+Upon first launch, you can access the global management dashboard using the configured Superadmin account:
+- **Email**: `admin@yourmandal.com` (Example)
+- **Password**: `********`
 
 *(Note: It is highly recommended to create your own Admin accounts and use those for daily operations).*
 
