@@ -177,5 +177,35 @@ export function useUsers(companyId?: string) {
     await updateDoc(doc(db, 'users', id), { status });
   };
 
-  return { users, loading, updateStatus };
+  const updateRole = async (id: string, role: string) => {
+    await updateDoc(doc(db, 'users', id), { role });
+  };
+
+  const assignToCompany = async (id: string, newCompanyId: string, role: string) => {
+    await updateDoc(doc(db, 'users', id), { 
+      companyId: newCompanyId,
+      role: role,
+      status: 'Active'
+    });
+  };
+
+  return { users, loading, updateStatus, updateRole, assignToCompany };
+}
+
+export function usePendingUsers() {
+  const [pendingUsers, setPendingUsers] = useState<User[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const q = query(collection(db, 'users'), where('companyId', '==', 'default-company'));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as User));
+      setPendingUsers(data);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  return { pendingUsers, loading };
 }

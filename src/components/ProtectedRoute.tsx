@@ -12,7 +12,7 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, module, children }) => {
-  const { currentUser: user, loading } = useAuth();
+  const { currentUser: user, loading, logout } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -39,9 +39,14 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, mo
           <p className="text-slate-500 dark:text-slate-400 mb-6 text-sm">
             Your account has been created successfully! However, you have not been assigned to a Mandal yet. Please contact your Admin to assign your role.
           </p>
-          <button onClick={() => window.location.href = '/'} className="px-6 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold rounded-lg transition-colors">
-            Refresh Status
-          </button>
+          <div className="flex justify-center gap-3">
+            <button onClick={() => window.location.href = '/'} className="px-6 py-2 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 font-semibold rounded-lg transition-colors">
+              Refresh
+            </button>
+            <button onClick={() => { logout(); window.location.href = '/login'; }} className="px-6 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 font-semibold rounded-lg transition-colors">
+              Log Out
+            </button>
+          </div>
         </div>
       </div>
     );
