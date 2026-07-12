@@ -12,11 +12,15 @@ export function useCollections(companyId?: string) {
   useEffect(() => {
     let q = query(collection(db, 'collections'), orderBy('date', 'desc'));
     if (companyId) {
-      q = query(collection(db, 'collections'), where('companyId', '==', companyId), orderBy('date', 'desc'));
+      // Remove orderBy from the query to prevent Firebase index errors, 
+      // we will sort it on the client side instead.
+      q = query(collection(db, 'collections'), where('companyId', '==', companyId));
     }
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Collection));
+      // Sort client-side to avoid needing composite indexes in Firebase
+      data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
       setCollections(data);
       setLoading(false);
     });
@@ -39,11 +43,13 @@ export function useExpenses(companyId?: string) {
   useEffect(() => {
     let q = query(collection(db, 'expenses'), orderBy('date', 'desc'));
     if (companyId) {
-      q = query(collection(db, 'expenses'), where('companyId', '==', companyId), orderBy('date', 'desc'));
+      q = query(collection(db, 'expenses'), where('companyId', '==', companyId));
     }
 
     const unsubscribe = onSnapshot(q, (snapshot) => {
       const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Expense));
+      // Sort client-side
+      data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
       setExpenses(data);
       setLoading(false);
     });
