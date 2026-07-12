@@ -80,7 +80,8 @@ export const Login: React.FC = () => {
         }
       }
     } catch (err: any) {
-      setError('Invalid username or password');
+      console.error(err);
+      setError(err.message || 'Invalid username or password');
     } finally {
       setLoading(false);
     }
