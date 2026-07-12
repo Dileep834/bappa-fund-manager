@@ -178,22 +178,22 @@ export const Dashboard: React.FC = () => {
             <div className="p-6 text-center text-slate-500 dark:text-slate-400">No collections yet.</div>
           ) : (
             recentCollections.map((col) => (
-              <div key={col.id} className="p-4 px-6 flex justify-between items-center hover:bg-slate-50 dark:bg-slate-800 transition-colors">
-                <div>
-                  <p className="font-medium text-slate-800 dark:text-slate-100">{col.name}</p>
-                  <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2">
+              <div key={col.id} className="p-4 px-4 sm:px-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 sm:gap-4 hover:bg-slate-50 dark:bg-slate-800 transition-colors border-b last:border-0 border-slate-100 dark:border-slate-700">
+                <div className="w-full sm:w-auto overflow-hidden">
+                  <p className="font-medium text-slate-800 dark:text-slate-100 truncate">{col.name}</p>
+                  <p className="text-sm text-slate-500 dark:text-slate-400 flex items-center gap-2 flex-wrap">
                     <span>{new Date(col.date).toLocaleDateString()}</span>
                     <span>•</span>
                     <span>{col.mode}</span>
                     {col.createdBy && (
                       <>
-                        <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600"></span>
-                        <span>by {col.createdBy}</span>
+                        <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-600 flex-shrink-0"></span>
+                        <span className="truncate">by {col.createdBy}</span>
                       </>
                     )}
                   </p>
                 </div>
-                <div className="flex items-center gap-4">
+                <div className="flex items-center justify-between w-full sm:w-auto sm:justify-end gap-4">
                   <span className="font-semibold text-emerald-600 flex items-center">
                     ₹{col.amount.toLocaleString()}
                   </span>

@@ -116,11 +116,11 @@ export const Receipt: React.FC = () => {
         .font-signature { font-family: 'Dancing Script', cursive; }
       `}</style>
 
-      <div className="max-w-4xl mx-auto mb-8 flex justify-between items-center no-print">
-        <Link to="/collection" className="flex items-center gap-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-medium transition-colors">
+      <div className="max-w-4xl mx-auto mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 no-print">
+        <Link to="/collection" className="flex items-center gap-2 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 font-medium transition-colors whitespace-nowrap shrink-0">
           <ArrowLeft className="w-4 h-4" /> {t('Back')}
         </Link>
-        <div className="flex flex-wrap justify-end gap-3">
+        <div className="flex flex-wrap justify-start sm:justify-end gap-3 w-full sm:w-auto">
           <button onClick={handleWhatsApp} className="flex items-center gap-2 bg-[#25D366] text-white px-5 py-2.5 rounded-xl hover:bg-[#128C7E] transition-colors shadow-sm font-semibold">
             <MessageCircle className="w-4 h-4" /> WhatsApp
           </button>
