@@ -3,6 +3,9 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { store } from '../lib/store';
 import type { Role } from '../types';
 
+import { useAuth } from '../context/AuthContext';
+import { Loader2 } from 'lucide-react';
+
 interface ProtectedRouteProps {
   allowedRoles?: Role[];
   module?: 'viewDashboard' | 'viewExpenses' | 'Admin';
@@ -10,8 +13,16 @@ interface ProtectedRouteProps {
 }
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles, module, children }) => {
-  const user = store.getCurrentUser();
+  const { currentUser: user, loading } = useAuth();
   const location = useLocation();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-900">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location }} replace />;

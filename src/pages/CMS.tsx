@@ -1,34 +1,65 @@
 import React, { useState, useEffect } from 'react';
-import { store } from '../lib/store';
-import { Save, ExternalLink } from 'lucide-react';
+import { Save, ExternalLink, Loader2 } from 'lucide-react';
 import type { Company } from '../types';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { db } from '../lib/firebase';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 
 export const CMS: React.FC = () => {
   const [company, setCompany] = useState<Company | null>(null);
   const [aboutUs, setAboutUs] = useState('');
 
-  useEffect(() => {
-    const user = store.getCurrentUser();
-    if (user && user.companyId) {
-      const comp = store.getCompanyById(user.companyId);
-      if (comp) {
-        setCompany(comp);
-        setAboutUs(comp.aboutUsText || '');
-      }
-    }
-  }, []);
+  const { currentUser } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    const fetchCompanyData = async () => {
+      if (currentUser?.companyId) {
+        try {
+          const compDoc = await getDoc(doc(db, 'companies', currentUser.companyId));
+          if (compDoc.exists()) {
+            const comp = { id: compDoc.id, ...compDoc.data() } as Company;
+            setCompany(comp);
+            setAboutUs(comp.aboutUsText || '');
+          }
+        } catch (error) {
+          console.error("Error fetching company data:", error);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+    
+    fetchCompanyData();
+  }, [currentUser?.companyId]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (company) {
-      store.updateCompany(company.id, { aboutUsText: aboutUs });
-      alert('CMS content updated successfully!');
-      window.location.reload(); 
+      setSaving(true);
+      try {
+        await updateDoc(doc(db, 'companies', company.id), { aboutUsText: aboutUs });
+        alert('CMS content updated successfully!');
+      } catch (e) {
+        console.error(e);
+        alert('Failed to update content');
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
-  if (!company) return <div>Loading...</div>;
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
+  
+  if (!company) return <div>Company not found.</div>;
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -64,10 +95,11 @@ export const CMS: React.FC = () => {
 
           <button 
             type="submit"
-            className="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-8 rounded-xl transition-colors shadow-sm"
+            disabled={saving}
+            className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white font-semibold py-3 px-8 rounded-xl transition-colors shadow-sm disabled:opacity-50"
           >
-            <Save className="w-5 h-5" />
-            Save Content
+            {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+            {saving ? 'Saving...' : 'Save Content'}
           </button>
         </form>
       </div>

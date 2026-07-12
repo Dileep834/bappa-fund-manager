@@ -1,13 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { store } from '../lib/store';
-import type { Expense } from '../types';
 import { PlusCircle, Mail, Loader2, CheckCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
+import { useExpenses, useSettings } from '../hooks/useFirebase';
 
 export const Expenses: React.FC = () => {
   const { t } = useTranslation();
-  const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [categories, setCategories] = useState<string[]>([]);
+  const { currentUser } = useAuth();
+  
+  const { expenses, loading: loadingExpenses, add } = useExpenses(currentUser?.companyId);
+  const { categories, loading: loadingSettings } = useSettings(currentUser?.companyId);
+  const loading = loadingExpenses || loadingSettings;
+
   const [formData, setFormData] = useState({
     category: '',
     amount: '',
@@ -17,26 +21,24 @@ export const Expenses: React.FC = () => {
   const [exportSuccess, setExportSuccess] = useState(false);
 
   useEffect(() => {
-    setExpenses(store.getExpenses().reverse());
-    
-    const cats = store.getCategories();
-    setCategories(cats);
-    if (cats.length > 0) {
-      setFormData(prev => ({ ...prev, category: cats[0] }));
+    if (!loading && categories.length > 0 && !formData.category) {
+      setFormData(prev => ({ ...prev, category: categories[0] }));
     }
-  }, []);
+  }, [loading, categories, formData.category]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.amount || !formData.description) return;
 
-    const newExpense = store.addExpense({
+    await add({
+      date: new Date().toISOString(),
       category: formData.category,
       amount: Number(formData.amount),
       description: formData.description,
+      companyId: currentUser?.companyId || 'default-company',
+      createdBy: currentUser?.username || 'System'
     });
 
-    setExpenses([newExpense, ...expenses]);
     setFormData({ ...formData, amount: '', description: '' });
   };
 
@@ -70,6 +72,14 @@ export const Expenses: React.FC = () => {
       setIsExporting(false);
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">

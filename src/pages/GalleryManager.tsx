@@ -1,30 +1,53 @@
 import React, { useState, useEffect } from 'react';
-import { store } from '../lib/store';
-import { Save, Plus, X, Image as ImageIcon, ExternalLink } from 'lucide-react';
+import { Save, Plus, X, Image as ImageIcon, ExternalLink, Loader2 } from 'lucide-react';
 import type { Company } from '../types';
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { db } from '../lib/firebase';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 
 export const GalleryManager: React.FC = () => {
   const [company, setCompany] = useState<Company | null>(null);
   const [galleryUrls, setGalleryUrls] = useState<string[]>([]);
   const [newUrl, setNewUrl] = useState('');
 
-  useEffect(() => {
-    const user = store.getCurrentUser();
-    if (user && user.companyId) {
-      const comp = store.getCompanyById(user.companyId);
-      if (comp) {
-        setCompany(comp);
-        setGalleryUrls(comp.galleryUrls || []);
-      }
-    }
-  }, []);
+  const { currentUser } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = () => {
+  useEffect(() => {
+    const fetchCompanyData = async () => {
+      if (currentUser?.companyId) {
+        try {
+          const compDoc = await getDoc(doc(db, 'companies', currentUser.companyId));
+          if (compDoc.exists()) {
+            const comp = { id: compDoc.id, ...compDoc.data() } as Company;
+            setCompany(comp);
+            setGalleryUrls(comp.galleryUrls || []);
+          }
+        } catch (error) {
+          console.error("Error fetching company data:", error);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+    
+    fetchCompanyData();
+  }, [currentUser?.companyId]);
+
+  const handleSave = async () => {
     if (company) {
-      store.updateCompany(company.id, { galleryUrls });
-      alert('Gallery updated successfully!');
-      window.location.reload(); 
+      setSaving(true);
+      try {
+        await updateDoc(doc(db, 'companies', company.id), { galleryUrls });
+        alert('Gallery updated successfully!');
+      } catch (e) {
+        console.error(e);
+        alert('Failed to update gallery');
+      } finally {
+        setSaving(false);
+      }
     }
   };
 
@@ -39,7 +62,15 @@ export const GalleryManager: React.FC = () => {
     setGalleryUrls(galleryUrls.filter(u => u !== url));
   };
 
-  if (!company) return <div>Loading...</div>;
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
+
+  if (!company) return <div>Company not found.</div>;
 
   return (
     <div className="space-y-6 max-w-6xl">
@@ -52,10 +83,11 @@ export const GalleryManager: React.FC = () => {
           <div className="flex gap-2">
             <button 
               onClick={handleSave}
-              className="flex items-center gap-2 bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-xl font-semibold text-sm transition-colors shadow-sm"
+              disabled={saving}
+              className="flex items-center gap-2 bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-xl font-semibold text-sm transition-colors shadow-sm disabled:opacity-50"
             >
-              <Save className="w-4 h-4" />
-              Save Gallery
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+              {saving ? 'Saving...' : 'Save Gallery'}
             </button>
             <Link 
               to={`/public/${company.id}/gallery`} 

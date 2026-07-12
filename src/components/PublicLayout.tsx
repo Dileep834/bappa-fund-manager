@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Outlet, Link, useParams } from 'react-router-dom';
-import { store } from '../lib/store';
 import type { Company } from '../types';
+import { db } from '../lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 import { Home, Image as ImageIcon, Globe } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Logo } from './Logo';
@@ -26,11 +27,30 @@ export const PublicLayout: React.FC = () => {
     </div>
   );
 
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    if (companyId) {
-      setCompany(store.getCompanyById(companyId) || null);
-    }
+    const fetchCompanyData = async () => {
+      if (companyId) {
+        try {
+          const compDoc = await getDoc(doc(db, 'companies', companyId));
+          if (compDoc.exists()) {
+            setCompany({ id: compDoc.id, ...compDoc.data() } as Company);
+          }
+        } catch (error) {
+          console.error("Error fetching company data:", error);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+    
+    fetchCompanyData();
   }, [companyId]);
+
+  if (loading) {
+    return <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-800">Loading...</div>;
+  }
 
   if (!company) {
     return <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-800">Company not found.</div>;

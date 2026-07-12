@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
-import { store } from '../lib/store';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { auth, db } from '../lib/firebase';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import type { User } from '../types';
 import { Logo } from '../components/Logo';
-import { LogIn, Eye, EyeOff, User, Lock, IndianRupee, FileText, BarChart3, Users, ShieldCheck, Cloud, Zap, Heart } from 'lucide-react';
+import { LogIn, Eye, EyeOff, User as UserIcon, Lock, IndianRupee, FileText, BarChart3, Users, ShieldCheck, Cloud, Zap, Heart } from 'lucide-react';
 
 export const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -11,41 +15,74 @@ export const Login: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const { login } = useAuth();
 
-  const handleGoogleLogin = () => {
-    const email = window.prompt("Simulating Google Login.\n\nPlease enter your Google email address:");
-    if (!email) return;
-
-    setError('');
-    const result = store.googleLogin(email);
-
-    if (result.error) {
-      setError(result.error);
-    } else {
-      const user = store.getCurrentUser();
-      if (user?.role === 'Superadmin') {
-        navigate('/superadmin');
+  const handleGoogleLogin = async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const provider = new GoogleAuthProvider();
+      const result = await signInWithPopup(auth, provider);
+      const user = result.user;
+      
+      const userDoc = await getDoc(doc(db, 'users', user.uid));
+      let role = 'Viewer';
+      if (userDoc.exists()) {
+        role = userDoc.data().role;
       } else {
-        navigate('/');
+        const newUser: User = {
+          id: user.uid,
+          username: user.email || '',
+          passwordHash: '',
+          role: 'Viewer',
+          companyId: 'default-company',
+          mobileNo: '',
+          status: 'Active',
+          createdAt: new Date().toISOString()
+        };
+        await setDoc(doc(db, 'users', user.uid), newUser);
       }
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    
-    const result = store.login(username, password);
-    if (result.error) {
-      setError(result.error);
-    } else {
-      if (result.user?.role === 'Superadmin') {
+      
+      if (role === 'Superadmin') {
         navigate('/superadmin');
-      } else if (result.user?.role === 'Volunteer') {
+      } else if (role === 'Volunteer') {
         navigate('/collection');
       } else {
         navigate('/');
       }
+    } catch (err: any) {
+      setError(err.message || 'Failed to sign in with Google');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      setError('');
+      await login(username, password);
+      // navigation handled by AuthContext or we can fetch user doc here
+      const currentUser = auth.currentUser;
+      if (currentUser) {
+        const userDoc = await getDoc(doc(db, 'users', currentUser.uid));
+        if (userDoc.exists()) {
+          const role = userDoc.data().role;
+          if (role === 'Superadmin') {
+            navigate('/superadmin');
+          } else if (role === 'Volunteer') {
+            navigate('/collection');
+          } else {
+            navigate('/');
+          }
+        }
+      }
+    } catch (err: any) {
+      setError('Invalid username or password');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -161,8 +198,8 @@ export const Login: React.FC = () => {
                 <div className="space-y-1">
                   <label className="block text-xs font-bold text-slate-900 dark:text-slate-200">Username</label>
                   <div className="relative">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <User className="h-4 w-4 text-slate-400" />
+                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                      <UserIcon className="h-4 w-4" />
                     </div>
                     <input
                       required
@@ -221,12 +258,12 @@ export const Login: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-2">
                   <button
                     type="submit"
-                    className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-md shadow-orange-500/20 text-sm font-bold text-white bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-all hover:-translate-y-0.5"
+                    disabled={loading}
+                    className="w-full flex justify-center items-center py-3 px-4 border border-transparent rounded-xl shadow-md shadow-orange-500/20 text-sm font-bold text-white bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500 transition-all hover:-translate-y-0.5 disabled:opacity-50 disabled:hover:translate-y-0"
                   >
-                    Sign In <LogIn className="w-4 h-4 ml-2" />
+                    {loading ? <span className="animate-pulse">Signing In...</span> : <>Sign In <LogIn className="w-4 h-4 ml-2" /></>}
                   </button>
                 </div>
               </form>
@@ -244,16 +281,21 @@ export const Login: React.FC = () => {
                 <div className="mt-5">
                   <button
                     type="button"
+                    disabled={loading}
                     onClick={handleGoogleLogin}
-                    className="w-full flex justify-center items-center py-2.5 px-4 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm"
+                    className="w-full flex justify-center items-center py-2.5 px-4 border border-slate-200 dark:border-slate-700 rounded-xl bg-white dark:bg-slate-800 text-sm font-bold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors shadow-sm disabled:opacity-50"
                   >
-                    <svg className="w-4 h-4 mr-3" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-                      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-                      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
-                      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-                    </svg>
-                    Sign in with Google
+                    {loading ? <span className="animate-pulse">Signing In...</span> : (
+                      <>
+                        <svg className="w-4 h-4 mr-3" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+                          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+                          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+                          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+                        </svg>
+                        Sign in with Google
+                      </>
+                    )}
                   </button>
                 </div>
               </div>

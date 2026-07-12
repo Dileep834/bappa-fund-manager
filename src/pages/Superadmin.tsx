@@ -1,68 +1,59 @@
 import React, { useState, useEffect } from 'react';
-import { store } from '../lib/store';
-import type { Company, User } from '../types';
-import { Building2, PlusCircle, Shield, Users } from 'lucide-react';
+import { Building2, PlusCircle, Shield, Users, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import { useCompanies, useUsers } from '../hooks/useFirebase';
 
 export const Superadmin: React.FC = () => {
   const navigate = useNavigate();
-  const [companies, setCompanies] = useState<Company[]>([]);
-  const [users, setUsers] = useState<User[]>([]);
+  const { currentUser, loading: authLoading, logout } = useAuth();
+  const { companies, loading: compLoading, add: addCompany } = useCompanies();
+  const { users, loading: usersLoading, updateStatus } = useUsers();
+  const loading = authLoading || compLoading || usersLoading;
+  
   const [showForm, setShowForm] = useState(false);
   const [formData, setFormData] = useState({ companyName: '', adminUsername: '', adminPassword: '' });
 
   useEffect(() => {
-    // Only Superadmins can access this
-    const currentUser = store.getCurrentUser();
-    if (currentUser?.role !== 'Superadmin') {
+    if (!authLoading && currentUser?.role !== 'Superadmin') {
       navigate('/login');
     }
-    loadCompanies();
-  }, [navigate]);
+  }, [currentUser, authLoading, navigate]);
 
-  const loadCompanies = () => {
-    setCompanies(store.getCompanies().reverse());
-    setUsers(store.getAllUsers());
-  };
-
-  const handleToggleLock = (userId: string, currentStatus: string) => {
+  const handleToggleLock = async (userId: string, currentStatus: string) => {
     const newStatus = currentStatus === 'Rejected' ? 'Active' : 'Rejected';
     if (window.confirm(`Are you sure you want to ${newStatus === 'Rejected' ? 'LOCK' : 'UNLOCK'} this user?`)) {
-      store.updateUserStatus(userId, newStatus);
-      loadCompanies();
+      try {
+        await updateStatus(userId, newStatus);
+      } catch (e) {
+        console.error(e);
+        alert('Failed to update status');
+      }
     }
   };
 
-  const handleChangePassword = (userId: string, username: string) => {
-    const newPassword = window.prompt(`Enter new password for ${username}:`);
-    if (newPassword && newPassword.trim().length > 0) {
-      store.updateUserPassword(userId, newPassword.trim());
-      alert(`Password for ${username} updated successfully.`);
-      loadCompanies();
-    }
-  };
-
-  const handleCreate = (e: React.FormEvent) => {
+  const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    // 1. Create Company
-    const newCompany = store.addCompany(formData.companyName);
-    
-    // 2. Create Admin for this Company
-    store.addUser({
-      username: formData.adminUsername,
-      passwordHash: formData.adminPassword,
-      role: 'Admin',
-      status: 'Active', // Pre-approved
-      companyId: newCompany.id,
-    });
-
-    setFormData({ companyName: '', adminUsername: '', adminPassword: '' });
-    setShowForm(false);
-    loadCompanies();
+    try {
+      await addCompany(formData.companyName);
+      setFormData({ companyName: '', adminUsername: '', adminPassword: '' });
+      setShowForm(false);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to create company');
+    }
   };
 
-  const handleLogout = () => {
-    store.logout();
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
+
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 
@@ -102,34 +93,17 @@ export const Superadmin: React.FC = () => {
 
           {showForm && (
             <form onSubmit={handleCreate} className="p-6 border-b border-slate-200 dark:border-slate-700 bg-purple-50 space-y-4">
-              <h3 className="font-semibold text-purple-900 mb-4">Create New Company & Admin</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Company / Mandal Name *</label>
+              <h4 className="font-semibold text-slate-800 dark:text-slate-100 mb-2">Create New Company/Mandal</h4>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Company/Mandal Name *</label>
                   <input 
                     required type="text" 
-                    className="w-full p-2.5 border border-slate-300 rounded-lg"
+                    className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
                     value={formData.companyName}
                     onChange={e => setFormData({...formData, companyName: e.target.value})}
                   />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Admin Username *</label>
-                  <input 
-                    required type="text" 
-                    className="w-full p-2.5 border border-slate-300 rounded-lg"
-                    value={formData.adminUsername}
-                    onChange={e => setFormData({...formData, adminUsername: e.target.value})}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Admin Password *</label>
-                  <input 
-                    required type="text" 
-                    className="w-full p-2.5 border border-slate-300 rounded-lg"
-                    value={formData.adminPassword}
-                    onChange={e => setFormData({...formData, adminPassword: e.target.value})}
-                  />
+                  <p className="text-xs text-slate-500 mt-2">Note: Instruct the Admin to sign up on the registration page and select this Mandal. You can then approve them below.</p>
                 </div>
               </div>
               <div className="flex justify-end gap-2 mt-4">
@@ -173,21 +147,15 @@ export const Superadmin: React.FC = () => {
                                   {u.status === 'Rejected' && <span className="text-xs font-bold text-rose-600 uppercase ml-2 px-1.5 py-0.5 bg-rose-100 rounded">Locked</span>}
                                 </div>
                                 <div className="flex items-center gap-2">
-                                  <button 
+                                  <button
                                     onClick={() => handleToggleLock(u.id, u.status)}
-                                    className={`text-xs px-2 py-1 rounded font-semibold transition-colors ${
+                                    className={`px-3 py-1 rounded-full text-xs font-medium border ${
                                       u.status === 'Rejected' 
-                                        ? 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200' 
-                                        : 'bg-rose-100 text-rose-700 hover:bg-rose-200'
+                                        ? 'border-emerald-200 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 dark:border-emerald-900/50 dark:text-emerald-400 dark:bg-emerald-900/20' 
+                                        : 'border-red-200 text-red-700 bg-red-50 hover:bg-red-100 dark:border-red-900/50 dark:text-red-400 dark:bg-red-900/20'
                                     }`}
                                   >
                                     {u.status === 'Rejected' ? 'Unlock' : 'Lock'}
-                                  </button>
-                                  <button 
-                                    onClick={() => handleChangePassword(u.id, u.username)}
-                                    className="text-xs px-2 py-1 bg-slate-200 text-slate-700 dark:text-slate-200 hover:bg-slate-300 rounded font-semibold transition-colors"
-                                  >
-                                    Reset Password
                                   </button>
                                 </div>
                               </div>

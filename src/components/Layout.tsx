@@ -2,32 +2,31 @@ import React, { useEffect, useState } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, HandCoins, Wallet, Users, Settings, LogOut, Image as ImageIcon, Globe } from 'lucide-react';
 import { store } from '../lib/store';
-import type { Company, User, CompanyPermissions } from '../types';
+import type { CompanyPermissions } from '../types';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../lib/useTheme';
 import { Moon, Sun, Palette } from 'lucide-react';
 import { Logo } from './Logo';
+import { useAuth } from '../context/AuthContext';
+import { useCompanies } from '../hooks/useFirebase';
 
 export const Layout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const [company, setCompany] = useState<Company | null>(null);
-  const [user, setUser] = useState<User | null>(null);
+  const { currentUser: user, logout } = useAuth();
+  const { companies } = useCompanies();
   const [permissions, setPermissions] = useState<CompanyPermissions | null>(null);
   const { t, i18n } = useTranslation();
   const { mode, toggleMode, color, setColor } = useTheme();
 
+  const company = companies.find(c => c.id === user?.companyId) || null;
+
   useEffect(() => {
-    const currentUser = store.getCurrentUser();
-    setUser(currentUser);
-    if (currentUser?.companyId) {
-      setCompany(store.getCompanyById(currentUser.companyId) || null);
-      setPermissions(store.getPermissions());
-    }
+    setPermissions(store.getPermissions());
   }, []);
 
-  const handleLogout = () => {
-    store.logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login');
   };
 

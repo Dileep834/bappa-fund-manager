@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { store } from '../lib/store';
 import type { Collection, Company } from '../types';
+import { db } from '../lib/firebase';
+import { doc, getDoc } from 'firebase/firestore';
 import { Printer, ArrowLeft, Mail, MessageCircle, Smartphone, FileText, Calendar, MapPin, Phone, IndianRupee, Landmark, Tag, ShieldCheck } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SmsModal } from '../components/SmsModal';
@@ -33,19 +34,39 @@ export const Receipt: React.FC = () => {
   const [company, setCompany] = useState<Company | null>(null);
   const [isSmsModalOpen, setIsSmsModalOpen] = useState(false);
 
+  const [loading, setLoading] = useState(true);
+
   useEffect(() => {
-    if (id) {
-      const collection = store.getCollectionById(id);
-      if (collection) {
-        setData(collection);
-        setCompany(store.getCompanyById(collection.companyId) || null);
-      } else {
-        navigate('/');
+    const fetchData = async () => {
+      if (id) {
+        try {
+          const colDoc = await getDoc(doc(db, 'collections', id));
+          if (colDoc.exists()) {
+            const collectionData = { id: colDoc.id, ...colDoc.data() } as Collection;
+            setData(collectionData);
+            
+            if (collectionData.companyId) {
+              const compDoc = await getDoc(doc(db, 'companies', collectionData.companyId));
+              if (compDoc.exists()) {
+                setCompany({ id: compDoc.id, ...compDoc.data() } as Company);
+              }
+            }
+          } else {
+            navigate('/');
+          }
+        } catch (e) {
+          console.error(e);
+          navigate('/');
+        } finally {
+          setLoading(false);
+        }
       }
-    }
+    };
+    fetchData();
   }, [id, navigate]);
 
-  if (!data || !company) return <div className="p-10 text-center">{t('Loading')}...</div>;
+  if (loading) return <div className="p-10 text-center">{t('Loading')}...</div>;
+  if (!data || !company) return <div className="p-10 text-center">Receipt not found.</div>;
 
   const handlePrint = () => {
     window.print();

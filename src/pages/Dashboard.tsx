@@ -1,25 +1,41 @@
 import React, { useEffect, useState } from 'react';
-import { store } from '../lib/store';
 import type { DashboardStats, Collection } from '../types';
-import { IndianRupee, Users, TrendingUp, TrendingDown } from 'lucide-react';
+import { IndianRupee, Users, TrendingUp, TrendingDown, Loader2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { useCollections, useExpenses } from '../hooks/useFirebase';
+import { useAuth } from '../context/AuthContext';
+import { MigrateData } from '../components/MigrateData';
 
 export const Dashboard: React.FC = () => {
   const { t } = useTranslation();
+  const { currentUser } = useAuth();
+  const { collections, loading: loadingCol } = useCollections(currentUser?.companyId);
+  const { expenses, loading: loadingExp } = useExpenses(currentUser?.companyId);
+  const loading = loadingCol || loadingExp;
+
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [recentCollections, setRecentCollections] = useState<Collection[]>([]);
   const [chartData, setChartData] = useState<any[]>([]);
   const [expenseData, setExpenseData] = useState<any[]>([]);
 
   useEffect(() => {
-    setStats(store.getDashboardStats());
-    const collections = store.getCollections();
-    const expenses = store.getExpenses();
+    if (loading) return;
+
+    const totalCol = collections.reduce((s, c) => s + c.amount, 0);
+    const totalExp = expenses.reduce((s, e) => s + e.amount, 0);
+
+    setStats({
+      totalCollection: totalCol,
+      totalExpenses: totalExp,
+      currentBalance: totalCol - totalExp,
+      collectionCount: collections.length
+    });
     
-    // Get last 5 collections
-    setRecentCollections(collections.reverse().slice(0, 5));
+    
+    // Get last 5 collections (already sorted desc by hook)
+    setRecentCollections(collections.slice(0, 5));
 
     // Prepare line chart data (collections by date)
     const groupedCollections = collections.reduce((acc, curr) => {
@@ -45,10 +61,17 @@ export const Dashboard: React.FC = () => {
       value: groupedExpenses[cat]
     }));
     setExpenseData(formattedExpenseData);
+  }, [collections, expenses, loading]);
 
-  }, []);
+  const COLORS = ['#f97316', '#3b82f6', '#10b981', '#8b5cf6', '#ec4899'];
 
-  const COLORS = ['#10b981', '#f43f5e', '#3b82f6', '#f59e0b', '#8b5cf6', '#6366f1'];
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
 
   if (!stats) return null;
 
@@ -82,6 +105,10 @@ export const Dashboard: React.FC = () => {
           isCurrency={false}
         />
       </div>
+
+      {localStorage.getItem('ganpati_companies') && (
+        <MigrateData />
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Line Chart */}

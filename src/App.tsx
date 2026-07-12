@@ -17,13 +17,16 @@ import { AboutUs } from './pages/Public/AboutUs';
 import { PublicGallery } from './pages/Public/PublicGallery';
 import { useTheme } from './lib/useTheme';
 
+import { AuthProvider } from './context/AuthContext';
+
 function App() {
   // Initialize theme globally so it applies to all routes (Login, Public, Dashboard)
   useTheme();
   
   return (
-    <BrowserRouter>
-      <Routes>
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
         
@@ -67,7 +70,8 @@ function App() {
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </BrowserRouter>
+      </BrowserRouter>
+    </AuthProvider>
   );
 }
 

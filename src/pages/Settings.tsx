@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { store } from '../lib/store';
-import { Save, Plus, X, ShieldAlert } from 'lucide-react';
+import { Save, Plus, X, ShieldAlert, Loader2 } from 'lucide-react';
 import type { Company, CompanyPermissions, Role } from '../types';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
+import { db } from '../lib/firebase';
+import { doc, getDoc, updateDoc } from 'firebase/firestore';
 
 export const Settings: React.FC = () => {
   const { t } = useTranslation();
@@ -26,38 +28,76 @@ export const Settings: React.FC = () => {
     viewExpenses: ['Admin', 'Treasurer']
   });
 
-  useEffect(() => {
-    const user = store.getCurrentUser();
-    if (user && user.companyId) {
-      const comp = store.getCompanyById(user.companyId);
-      if (comp) {
-        setCompany(comp);
-        setName(comp.name);
-        setLogoUrl(comp.logoUrl || '');
-        setAddress(comp.address || '');
-        setFacebookUrl(comp.facebookUrl || '');
-        setInstagramUrl(comp.instagramUrl || '');
-        setYoutubeUrl(comp.youtubeUrl || '');
-        setCategories(store.getCategories());
-        setReceiptTypes(store.getReceiptTypes());
-        setPermissions(store.getPermissions());
-      }
-    }
-  }, []);
+  const { currentUser } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = (e: React.FormEvent) => {
+  useEffect(() => {
+    const fetchCompanyData = async () => {
+      if (currentUser?.companyId) {
+        try {
+          const compDoc = await getDoc(doc(db, 'companies', currentUser.companyId));
+          if (compDoc.exists()) {
+            const comp = { id: compDoc.id, ...compDoc.data() } as Company;
+            setCompany(comp);
+            setName(comp.name);
+            setLogoUrl(comp.logoUrl || '');
+            setAddress(comp.address || '');
+            setFacebookUrl(comp.facebookUrl || '');
+            setInstagramUrl(comp.instagramUrl || '');
+            setYoutubeUrl(comp.youtubeUrl || '');
+            
+            setCategories(comp.categories || ['Decoration', 'Prasad', 'Events', 'Logistics', 'Other']);
+            setReceiptTypes(comp.receiptTypes || ['Donation', 'Aarti', 'Prasad', 'Other']);
+            setPermissions(comp.permissions || {
+              viewDashboard: ['Admin', 'Treasurer'],
+              viewExpenses: ['Admin', 'Treasurer']
+            });
+          }
+        } catch (error) {
+          console.error("Error fetching company data:", error);
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+    
+    fetchCompanyData();
+  }, [currentUser?.companyId]);
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     if (company) {
-      store.updateCompany(company.id, { 
-        name, logoUrl, address, facebookUrl, instagramUrl, youtubeUrl 
-      });
-      store.setCategories(categories);
-      store.setReceiptTypes(receiptTypes);
-      store.setPermissions(permissions);
-      alert('Settings updated successfully!');
-      window.location.reload(); 
+      setSaving(true);
+      try {
+        await updateDoc(doc(db, 'companies', company.id), {
+          name, 
+          logoUrl, 
+          address, 
+          facebookUrl, 
+          instagramUrl, 
+          youtubeUrl,
+          categories,
+          receiptTypes,
+          permissions
+        });
+        alert('Settings updated successfully!');
+      } catch (e) {
+        console.error(e);
+        alert('Failed to update settings');
+      } finally {
+        setSaving(false);
+      }
     }
   };
+
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
 
   const handleAddCategory = () => {
     if (newCategory.trim() && !categories.includes(newCategory.trim())) {
@@ -312,12 +352,13 @@ export const Settings: React.FC = () => {
             </div>
           </div>
           
-          <button 
+          <button
             type="submit"
-            className="w-full flex items-center justify-center gap-2 bg-primary-600 hover:bg-primary-700 text-white font-semibold py-4 rounded-xl transition-colors text-lg shadow-sm"
+            disabled={saving}
+            className="flex-1 sm:flex-none w-full bg-orange-500 hover:bg-orange-600 text-white px-6 py-4 rounded-xl font-semibold shadow-lg shadow-orange-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50 text-lg"
           >
-            <Save className="w-5 h-5" />
-            {t('SaveAllChanges')}
+            {saving ? <Loader2 className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+            {saving ? 'Saving...' : 'Save Settings'}
           </button>
         </div>
       </form>

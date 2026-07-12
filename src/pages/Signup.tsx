@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { store } from '../lib/store';
 import { UserPlus, CheckCircle2, Eye, EyeOff } from 'lucide-react';
-import type { Role, Company } from '../types';
+import type { Role } from '../types';
+import { useAuth } from '../context/AuthContext';
+import { useCompanies } from '../hooks/useFirebase';
 
 export const Signup: React.FC = () => {
   const [username, setUsername] = useState('');
@@ -10,35 +11,34 @@ export const Signup: React.FC = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState<Role>('Volunteer');
   const [companyId, setCompanyId] = useState('');
-  const [companies, setCompanies] = useState<Company[]>([]);
+  const { register } = useAuth();
+  const { companies, loading: loadingCompanies } = useCompanies();
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    setCompanies(store.getCompanies());
-  }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!companyId) {
-      alert('Please select a Company/Mandal');
+      setError('Please select a Company/Mandal');
       return;
     }
     
-    const users = store.getAllUsers();
-    if (users.find(u => u.username === username)) {
-      alert('Username already exists!');
-      return;
+    setSubmitting(true);
+    setError('');
+    
+    try {
+      await register(username, password, {
+        role,
+        status: 'Pending',
+        companyId,
+      });
+      setSubmitted(true);
+    } catch (err: any) {
+      setError(err.message || 'Error creating account. Ensure username is a valid email.');
+    } finally {
+      setSubmitting(false);
     }
-
-    store.addUser({
-      username,
-      passwordHash: password,
-      role,
-      status: 'Pending',
-      companyId,
-    });
-
-    setSubmitted(true);
   };
 
   if (submitted) {
@@ -75,20 +75,25 @@ export const Signup: React.FC = () => {
         <div className="bg-white dark:bg-slate-900 py-8 px-4 shadow-xl sm:rounded-2xl sm:px-10 border border-slate-100 dark:border-slate-700">
           <form className="space-y-6" onSubmit={handleSubmit}>
             
-            <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Select Company / Mandal *</label>
-              <select 
-                required
-                className="mt-1 block w-full px-3 py-3 border border-slate-300 rounded-xl shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+            <div className="mt-4">
+              <select
                 value={companyId}
-                onChange={e => setCompanyId(e.target.value)}
+                onChange={(e) => setCompanyId(e.target.value)}
+                required
+                className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-600 bg-slate-50 dark:bg-slate-700/50 text-slate-800 dark:text-white"
               >
-                <option value="" disabled>Select your mandal...</option>
-                {companies.map(c => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
+                <option value="" disabled>Select Company/Mandal</option>
+                {loadingCompanies ? (
+                  <option disabled>Loading companies...</option>
+                ) : (
+                  companies.map(c => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))
+                )}
               </select>
             </div>
+
+            {error && <p className="text-red-500 text-sm">{error}</p>}
 
             <div>
               <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Role</label>
@@ -134,10 +139,10 @@ export const Signup: React.FC = () => {
             <div>
               <button
                 type="submit"
-                className="w-full flex justify-center py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-slate-800 hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-colors"
+                disabled={submitting}
+                className="w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent rounded-xl shadow-sm text-sm font-medium text-white bg-slate-800 hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-900 transition-colors disabled:opacity-50"
               >
-                <UserPlus className="w-5 h-5 mr-2" />
-                Register
+                {submitting ? <span className="animate-pulse">Registering...</span> : <><UserPlus className="w-5 h-5" /> Register</>}
               </button>
             </div>
           </form>

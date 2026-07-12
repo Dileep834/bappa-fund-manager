@@ -1,15 +1,20 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { store } from '../lib/store';
-import type { PaymentMode } from '../types';
-import { Save, Search } from 'lucide-react';
+import type { PaymentMode, Collection } from '../types';
+import { Save, Search, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../context/AuthContext';
+import { useSettings, useCollections } from '../hooks/useFirebase';
+import { db } from '../lib/firebase';
+import { collection, query, where, getDocs, limit } from 'firebase/firestore';
 
 export const CollectionForm: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { currentUser } = useAuth();
+  const { receiptTypes, loading: loadingSettings } = useSettings(currentUser?.companyId);
+  const { collections, add: addCollection } = useCollections(currentUser?.companyId);
   
-  const [receiptTypes, setReceiptTypes] = useState<string[]>([]);
   const [searchMobile, setSearchMobile] = useState('');
   const [sameAsMobile, setSameAsMobile] = useState(false);
   
@@ -30,33 +35,49 @@ export const CollectionForm: React.FC = () => {
   });
 
   useEffect(() => {
-    const types = store.getReceiptTypes();
-    setReceiptTypes(types);
-    if (types.length > 0) {
-      setFormData(prev => ({ ...prev, receiptType: types[0] }));
+    if (!loadingSettings && receiptTypes.length > 0 && !formData.receiptType) {
+      setFormData(prev => ({ ...prev, receiptType: receiptTypes[0] }));
     }
-  }, []);
+  }, [loadingSettings, receiptTypes, formData.receiptType]);
 
-  const handleSearch = () => {
+  const [searching, setSearching] = useState(false);
+
+  const handleSearch = async () => {
     if (!searchMobile) return;
-    const existing = store.searchDevoteeByMobile(searchMobile);
-    if (existing) {
-      setFormData(prev => ({
-        ...prev,
-        firstName: existing.firstName || existing.name || '',
-        middleName: existing.middleName || '',
-        lastName: existing.lastName || '',
-        mobileNo: existing.mobileNo || (existing as any).phone || '',
-        whatsappNo: existing.whatsappNo || '',
-        roomNo: existing.roomNo || '',
-        buildingName: existing.buildingName || '',
-        address: existing.address || '',
-      }));
-      if (existing.whatsappNo === existing.mobileNo) {
-        setSameAsMobile(true);
+    setSearching(true);
+    
+    const q = query(
+      collection(db, 'collections'), 
+      where('mobileNo', '==', searchMobile),
+      limit(1) // we just need the most recent details
+    );
+    
+    try {
+      const querySnapshot = await getDocs(q);
+      if (!querySnapshot.empty) {
+        const existing = querySnapshot.docs[0].data() as Collection;
+        setFormData(prev => ({
+          ...prev,
+          firstName: existing.firstName || '',
+          middleName: existing.middleName || '',
+          lastName: existing.lastName || '',
+          mobileNo: existing.mobileNo || '',
+          whatsappNo: existing.whatsappNo || '',
+          roomNo: existing.roomNo || '',
+          buildingName: existing.buildingName || '',
+          address: existing.address || '',
+        }));
+        if (existing.whatsappNo === existing.mobileNo) {
+          setSameAsMobile(true);
+        }
+      } else {
+        alert("No devotee found with this mobile number.");
       }
-    } else {
-      alert("No devotee found with this mobile number.");
+    } catch (e) {
+      console.error(e);
+      alert("Error searching database.");
+    } finally {
+      setSearching(false);
     }
   };
 
@@ -75,28 +96,49 @@ export const CollectionForm: React.FC = () => {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.firstName || !formData.lastName || !formData.amount) return;
 
-    const newCollection = store.addCollection({
-      firstName: formData.firstName,
-      middleName: formData.middleName,
-      lastName: formData.lastName,
-      mobileNo: formData.mobileNo,
-      whatsappNo: formData.whatsappNo,
-      roomNo: formData.roomNo,
-      buildingName: formData.buildingName,
-      address: formData.address,
-      
-      receiptType: formData.receiptType,
-      amount: Number(formData.amount),
-      mode: formData.mode,
-      notes: formData.notes,
-    });
+    setSubmitting(true);
+    try {
+      const newCollection = await addCollection({
+        receiptNo: collections.length + 1,
+        date: new Date().toISOString(),
+        firstName: formData.firstName,
+        middleName: formData.middleName,
+        lastName: formData.lastName,
+        mobileNo: formData.mobileNo,
+        whatsappNo: formData.whatsappNo,
+        roomNo: formData.roomNo,
+        buildingName: formData.buildingName,
+        address: formData.address,
+        
+        receiptType: formData.receiptType,
+        amount: Number(formData.amount),
+        mode: formData.mode,
+        notes: formData.notes,
+        status: 'active',
+        
+        companyId: currentUser?.companyId || 'default-company',
+        createdBy: currentUser?.username || 'System'
+      });
 
-    navigate(`/receipt/${newCollection.id}`);
+      navigate(`/receipt/${newCollection.id}`);
+    } catch (e) {
+      console.error(e);
+      alert("Error saving collection.");
+      setSubmitting(false);
+    }
   };
+
+  if (loadingSettings) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
 
   return (
     <div className="w-full bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -118,11 +160,14 @@ export const CollectionForm: React.FC = () => {
             onChange={e => setSearchMobile(e.target.value)}
           />
         </div>
-        <button 
+        <button
+          type="button"
           onClick={handleSearch}
-          className="bg-slate-800 text-white px-6 py-3 rounded-xl hover:bg-slate-900 transition-colors flex items-center gap-2 font-semibold"
+          disabled={searching}
+          className="bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 text-slate-700 dark:text-slate-200 px-4 py-2 rounded-lg border border-slate-200 dark:border-slate-600 transition-colors flex items-center gap-2 font-medium disabled:opacity-50"
         >
-          <Search className="w-5 h-5" /> {t('Search')}
+          {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+          {t('Search')}
         </button>
       </div>
 

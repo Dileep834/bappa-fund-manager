@@ -12,6 +12,8 @@ export interface Company {
   instagramUrl?: string;
   youtubeUrl?: string;
   receiptTypes?: string[];
+  categories?: string[];
+  permissions?: CompanyPermissions;
 }
 
 export interface Collection {

@@ -1,60 +1,28 @@
-import React, { useState, useEffect } from 'react';
-import { store } from '../lib/store';
-import type { User, UserStatus, Role } from '../types';
-import { Shield, ShieldAlert, ShieldCheck, UserPlus } from 'lucide-react';
+import React from 'react';
+import type { UserStatus } from '../types';
+import { Shield, ShieldAlert, ShieldCheck, Loader2 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { useUsers } from '../hooks/useFirebase';
 
 export const Users: React.FC = () => {
-  const [users, setUsers] = useState<User[]>([]);
-  const [showForm, setShowForm] = useState(false);
-  const [formData, setFormData] = useState({ 
-    username: '', 
-    password: '', 
-    role: 'Volunteer' as Role,
-    firstName: '',
-    lastName: '',
-    mobileNo: '',
-    aadharNo: '',
-    address: ''
-  });
-
-  const currentUser = store.getCurrentUser();
-
-  const loadUsers = () => {
-    if (currentUser?.companyId) {
-      setUsers(store.getUsersByCompany(currentUser.companyId).reverse());
+  const { currentUser } = useAuth();
+  const { users, loading, updateStatus } = useUsers(currentUser?.companyId);
+  const handleStatusChange = async (id: string, status: UserStatus) => {
+    try {
+      await updateStatus(id, status);
+    } catch (e) {
+      console.error(e);
+      alert('Failed to update status');
     }
   };
 
-  useEffect(() => {
-    loadUsers();
-  }, []);
-
-  const handleStatusChange = (id: string, status: UserStatus) => {
-    store.updateUserStatus(id, status);
-    loadUsers();
-  };
-
-  const handleCreate = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!currentUser?.companyId) return;
-
-    store.addUser({
-      username: formData.username,
-      passwordHash: formData.password,
-      role: formData.role,
-      status: 'Active',
-      companyId: currentUser.companyId,
-      firstName: formData.firstName,
-      lastName: formData.lastName,
-      mobileNo: formData.mobileNo,
-      aadharNo: formData.aadharNo,
-      address: formData.address,
-    });
-
-    setFormData({ username: '', password: '', role: 'Volunteer', firstName: '', lastName: '', mobileNo: '', aadharNo: '', address: '' });
-    setShowForm(false);
-    loadUsers();
-  };
+  if (loading) {
+    return (
+      <div className="flex-1 flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-orange-500" />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -64,103 +32,7 @@ export const Users: React.FC = () => {
             <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">User Management</h3>
             <p className="text-sm text-slate-500 dark:text-slate-400">Manage members for your Mandal</p>
           </div>
-          <button 
-            onClick={() => setShowForm(!showForm)}
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white font-medium rounded-lg transition-colors"
-          >
-            <UserPlus className="w-5 h-5" />
-            Add Member
-          </button>
         </div>
-
-        {showForm && (
-          <form onSubmit={handleCreate} className="p-6 border-b border-slate-200 dark:border-slate-700 bg-primary-50 space-y-4">
-            <h4 className="font-semibold text-slate-800 dark:text-slate-100 mb-2">Create New Active Member</h4>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Role</label>
-                <select 
-                  className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
-                  value={formData.role}
-                  onChange={e => setFormData({...formData, role: e.target.value as Role})}
-                >
-                  <option value="Volunteer">Volunteer</option>
-                  <option value="Treasurer">Treasurer</option>
-                  <option value="Admin">Admin</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Username *</label>
-                <input 
-                  required type="text" 
-                  className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
-                  value={formData.username}
-                  onChange={e => setFormData({...formData, username: e.target.value})}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Password *</label>
-                <input 
-                  required type="text" 
-                  className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
-                  value={formData.password}
-                  onChange={e => setFormData({...formData, password: e.target.value})}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">First Name</label>
-                <input 
-                  type="text" 
-                  className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
-                  value={formData.firstName}
-                  onChange={e => setFormData({...formData, firstName: e.target.value})}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Last Name</label>
-                <input 
-                  type="text" 
-                  className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
-                  value={formData.lastName}
-                  onChange={e => setFormData({...formData, lastName: e.target.value})}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Mobile Number</label>
-                <input 
-                  type="tel" 
-                  placeholder="e.g. 9876543210"
-                  className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
-                  value={formData.mobileNo}
-                  onChange={e => setFormData({...formData, mobileNo: e.target.value})}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Aadhar Number (Optional)</label>
-                <input 
-                  type="text" 
-                  placeholder="12-digit Aadhar No"
-                  className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
-                  value={formData.aadharNo}
-                  onChange={e => setFormData({...formData, aadharNo: e.target.value})}
-                />
-              </div>
-              <div className="md:col-span-3">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-200 mb-1">Address</label>
-                <input 
-                  type="text" 
-                  className="w-full p-2.5 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-white rounded-lg outline-none"
-                  value={formData.address}
-                  onChange={e => setFormData({...formData, address: e.target.value})}
-                />
-              </div>
-            </div>
-            <div className="flex justify-end gap-2 mt-4">
-              <button type="button" onClick={() => setShowForm(false)} className="px-4 py-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:bg-slate-800 rounded-lg">Cancel</button>
-              <button type="submit" className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700">Create Member</button>
-            </div>
-          </form>
-        )}
 
         <div className="divide-y divide-slate-100 dark:divide-slate-700">
           {users.map((user) => (
