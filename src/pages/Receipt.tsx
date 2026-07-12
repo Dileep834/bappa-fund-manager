@@ -140,26 +140,26 @@ export const Receipt: React.FC = () => {
         <div className="p-8 md:p-12 relative bg-white">
           <div className="absolute top-8 left-8 right-8 h-0.5 bg-orange-200 rounded-full"></div>
           
-          <div className="flex justify-between items-center mt-6 mb-8">
-            <div className="w-24 h-24 flex items-center justify-center">
+          <div className="flex flex-col md:flex-row justify-between items-center mt-6 mb-8 gap-6 md:gap-0">
+            <div className="w-20 h-20 md:w-24 md:h-24 flex items-center justify-center shrink-0">
               {company.logoUrl ? (
                  <img src={company.logoUrl} alt="Logo" className="max-w-full max-h-full object-contain drop-shadow-md" />
               ) : (
-                <div className="text-orange-500 font-bold text-6xl drop-shadow-md">ॐ</div>
+                <div className="text-orange-500 font-bold text-5xl md:text-6xl drop-shadow-md">ॐ</div>
               )}
             </div>
             
-            <div className="flex-1 text-center px-4">
-              <div className="text-sm font-bold text-orange-500 tracking-widest mb-2 uppercase">|| Shri Ganeshay Namah ||</div>
-              <h1 className="text-4xl md:text-5xl font-black text-[#1a2b4c] tracking-tight uppercase mb-3">
+            <div className="flex-1 text-center px-2 md:px-4 w-full">
+              <div className="text-xs md:text-sm font-bold text-orange-500 tracking-widest mb-2 uppercase">|| Shri Ganeshay Namah ||</div>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-[#1a2b4c] tracking-tight uppercase mb-3 break-words">
                 {company.name}
               </h1>
-              <div className="inline-block bg-[#d48227] text-white px-8 py-2 rounded-full font-bold tracking-widest uppercase text-sm shadow-md border-2 border-white outline outline-2 outline-orange-200">
+              <div className="inline-block bg-[#d48227] text-white px-6 md:px-8 py-1.5 md:py-2 rounded-full font-bold tracking-widest uppercase text-xs md:text-sm shadow-md border-2 border-white outline outline-2 outline-orange-200">
                 Donation Receipt
               </div>
             </div>
 
-            <div className="w-24 h-24 flex items-center justify-center">
+            <div className="hidden md:flex w-24 h-24 items-center justify-center shrink-0">
               <div className="w-20 h-20 rounded-full border-2 border-orange-200 flex flex-col items-center justify-center text-orange-500 bg-orange-50/30">
                 <div className="text-2xl font-bold">ॐ</div>
                 <div className="text-[8px] font-bold tracking-widest mt-1">RAJA</div>
